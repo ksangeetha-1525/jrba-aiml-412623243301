@@ -1,0 +1,10 @@
+# Bug Fix Summary (`ml_utils.py`)
+
+| # | Function | What goes wrong | Cause in the code | Fix | How I found it |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `encode_labels` | Raises `KeyError` on uppercase or padded strings like `"Yes"` or `" no "` | Looked up `LABELS[v]` directly without trimming whitespace or lowercasing | Changed lookup to `LABELS[v.strip().lower()]` | `test_encode_labels` and `test_encode_labels_spaces` raised `KeyError` in pytest |
+| 2 | `split_and_scale` | Leaks test-set mean and standard deviation into feature scaling | Fitted `StandardScaler()` on `X` before calling `train_test_split` | Moved `train_test_split` first and fitted `StandardScaler` on `X_train` only | `test_split_and_scale` failed because training-fold mean was non-zero |
+| 3 | `apply_threshold` | Classifies probabilities equal to the threshold (`0.5` or `0.6`) as `0` instead of `1` | Used strict inequality `p > threshold` | Changed comparison to `p >= threshold` | `test_apply_threshold` and `test_threshold_custom` failed on boundary values |
+| 4 | `confusion_counts` | Swaps false positive (`fp`) and false negative (`fn`) counts | Incremented `fp` when `actual == 1 and predicted == 0`, and `fn` otherwise | Incremented `fn` when `actual == 1 and predicted == 0` and `fp` otherwise | Checked against `sklearn.metrics.confusion_matrix` on an 8-item test vector |
+| 5 | `precision_recall` | Crashes with `ZeroDivisionError` when denominator is `0` | Divided `tp / (tp + fp)` and `tp / (tp + fn)` without zero guards | Returned `0.0` when `tp + fp == 0` or `tp + fn == 0` | `test_precision_recall_zero` raised `ZeroDivisionError` in pytest |
+| 6 | `f1` | Computes arithmetic average instead of harmonic mean | Used `(precision + recall) / 2` | Replaced formula with `(2 * precision * recall) / (precision + recall)` | `test_f1` returned `0.7` instead of `0.686` |

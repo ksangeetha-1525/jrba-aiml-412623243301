@@ -1,0 +1,6 @@
+Get-ChildItem -File
+@'
+.venv/
+__pycache__/
+out/
+'@ | Set-Content -Path .gitignore -Encoding UTF8
